@@ -1,0 +1,98 @@
+# FixtureMask
+
+FixtureMask applies an explicit [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) policy to ordinary JSON fixtures. It replaces only declared values, preserves every untargeted source byte, and never guesses which fields are sensitive.
+
+The project is a zero-runtime-dependency Node.js command-line tool. It does not send data over the network and does not overwrite input or existing output files.
+
+Chinese documentation: [README.zh-CN.md](README.zh-CN.md)
+
+## Quick start
+
+FixtureMask requires Node.js 20 or newer.
+
+```sh
+git clone https://github.com/7w0nder5/05-fixturemask.git
+cd 05-fixturemask
+npm ci --ignore-scripts
+npm test
+```
+
+List every pointer and JSON type without printing values:
+
+```sh
+node ./src/cli.js pointers ./examples/customer.raw.json
+```
+
+Create a new masked fixture:
+
+```sh
+node ./src/cli.js apply ./examples/customer.raw.json \
+  --policy ./examples/policy.json \
+  --output ./customer.masked.json
+```
+
+Verify that a fixture contains every configured replacement:
+
+```sh
+node ./src/cli.js check ./customer.masked.json \
+  --policy ./examples/policy.json
+```
+
+When installed from the repository, the same commands are available through the `fixturemask` executable.
+
+## Policy format
+
+```json
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "pointer": "/request/headers/authorization",
+      "replacement": "[MASKED]",
+      "expectedType": "string"
+    }
+  ]
+}
+```
+
+The top-level fields must be exactly `schemaVersion` and `rules`. `schemaVersion` must use the exact JSON number token `1`; equivalent spellings such as `1.0` and `1e0` are rejected. Each rule must contain exactly `pointer`, `replacement`, and `expectedType`. `rules` must be non-empty, and `expectedType` must be one of `object`, `array`, `string`, `number`, `boolean`, or `null`. A replacement must have that exact JSON type.
+
+Pointers are exact and case-sensitive. FixtureMask does not normalize Unicode, decode URI fragments, accept wildcards, or search recursively. Array indexes have no leading zero. Duplicate pointers and ancestor/descendant overlaps make the complete policy invalid.
+
+## Commands and exit codes
+
+| Command | Success | Policy mismatch | Invocation, I/O, JSON, or policy error |
+| --- | ---: | ---: | ---: |
+| `pointers <input.json>` | `0` | — | `2` |
+| `apply <input.json> --policy <policy.json> --output <output.json>` | `0` | — | `2` |
+| `check <input.json> --policy <policy.json>` | `0` | `1` | `2` |
+
+`check` returns `1` when a pointer is absent, its type differs, or its value does not equal the configured replacement.
+
+Value comparison does not use JavaScript floating-point conversion. Numerically equal JSON number spellings compare equal, object member order is ignored, array order remains significant, and decoded strings are compared exactly without Unicode normalization.
+
+## Source preservation
+
+`apply` parses node ranges and replaces them from the end of the file toward the beginning. It does not parse and reserialize the complete fixture. Untargeted whitespace, line endings, member order, a leading UTF-8 BOM, and number spellings therefore remain unchanged.
+
+Both the fixture and policy must be strict UTF-8 JSON. Duplicate object member names are rejected. The input limit is 10 MiB, the policy limit is 1 MiB, and the nesting limit is 256 containers.
+
+Output creation is no-overwrite and atomic on supported local file systems: FixtureMask writes and synchronizes a private same-directory temporary file, then publishes it with a hard link. If the destination exists or hard links are unavailable, the command fails without a fallback that could replace data.
+
+## Security boundary
+
+FixtureMask processes only rules you provide. It does not prove that undeclared fixture values are safe. Review the pointer inventory and policy before sharing generated files.
+
+Diagnostics never include source or replacement values. They can include pointer strings, JSON member names inside those pointers, and file paths; treat logs and `pointers` output as potentially sensitive. See [SECURITY.md](SECURITY.md) for reporting guidance and the full boundary.
+
+## Development
+
+```sh
+npm test
+npm run test:coverage:gate
+npm run check
+npm run test:package
+npm pack --dry-run
+```
+
+The repository is licensed under the [MIT License](LICENSE). Release history is recorded in [CHANGELOG.md](CHANGELOG.md).

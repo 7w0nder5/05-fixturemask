@@ -1,0 +1,15 @@
+{
+  "customer": {
+    "id": "cust_demo_001",
+    "email": "masked@example.test",
+    "profile": {
+      "display/name": "Masked Person"
+    }
+  },
+  "orders": [
+    {
+      "reference": "order_masked_001",
+      "total": 42.5
+    }
+  ]
+}

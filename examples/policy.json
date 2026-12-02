@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "pointer": "/customer/email",
+      "expectedType": "string",
+      "replacement": "masked@example.test"
+    },
+    {
+      "pointer": "/customer/profile/display~1name",
+      "expectedType": "string",
+      "replacement": "Masked Person"
+    },
+    {
+      "pointer": "/orders/0/reference",
+      "expectedType": "string",
+      "replacement": "order_masked_001"
+    }
+  ]
+}

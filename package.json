@@ -1,0 +1,33 @@
+{
+  "name": "fixturemask",
+  "version": "0.1.0",
+  "description": "Mask JSON fixtures at explicit RFC 6901 pointers without guessing sensitive fields.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "fixturemask": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/check.js",
+    "test": "node --test",
+    "test:package": "node scripts/package-smoke.js",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "test:coverage:gate": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=85"
+  },
+  "keywords": [
+    "fixtures",
+    "json",
+    "privacy",
+    "redaction",
+    "security"
+  ]
+}

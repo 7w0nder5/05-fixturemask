@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import {
+  chmod,
+  mkdtemp,
+  readFile,
+  readdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { isAbsolute, join } from "node:path";
+import test from "node:test";
+
+import { writeOutputAtomically } from "../src/output.js";
+
+async function fixtureDirectory(t) {
+  const directory = await mkdtemp(join(tmpdir(), "fixturemask-output-test-"));
+  t.after(async () => {
+    const { rm } = await import("node:fs/promises");
+    await chmod(directory, 0o700).catch(() => {});
+    await rm(directory, { recursive: true, force: true });
+  });
+  return directory;
+}
+
+async function temporaryNames(directory) {
+  return (await readdir(directory)).filter((name) => name.includes(".fixturemask-"));
+}
+
+test("atomic output creates a complete new file and removes its temporary name", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const output = join(directory, "masked.json");
+  const writtenPath = await writeOutputAtomically(output, '{"masked":true}\n');
+
+  assert.equal(isAbsolute(writtenPath), true);
+  assert.equal(await readFile(output, "utf8"), '{"masked":true}\n');
+  assert.deepEqual(await temporaryNames(directory), []);
+
+  if (process.platform !== "win32") {
+    assert.equal((await stat(output)).mode & 0o777, 0o600);
+  }
+});
+
+test("an existing output is never overwritten and temporary files are cleaned", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const output = join(directory, "masked.json");
+  await writeFile(output, "EXISTING_CONTENT", "utf8");
+
+  await assert.rejects(
+    writeOutputAtomically(output, "NEW_CONTENT"),
+    { code: "OUTPUT_EXISTS" },
+  );
+  assert.equal(await readFile(output, "utf8"), "EXISTING_CONTENT");
+  assert.deepEqual(await temporaryNames(directory), []);
+});
+
+test("concurrent publication creates exactly one complete output", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const output = join(directory, "masked.json");
+  const attempts = await Promise.allSettled([
+    writeOutputAtomically(output, "FIRST_COMPLETE_CONTENT"),
+    writeOutputAtomically(output, "SECOND_COMPLETE_CONTENT"),
+  ]);
+
+  assert.equal(attempts.filter(({ status }) => status === "fulfilled").length, 1);
+  const failure = attempts.find(({ status }) => status === "rejected");
+  assert.equal(failure.reason.code, "OUTPUT_EXISTS");
+  assert.equal(
+    ["FIRST_COMPLETE_CONTENT", "SECOND_COMPLETE_CONTENT"].includes(await readFile(output, "utf8")),
+    true,
+  );
+  assert.deepEqual(await temporaryNames(directory), []);
+});
+
+test("write failures use a stable error and do not create a formal output", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const missingParent = join(directory, "missing", "masked.json");
+
+  await assert.rejects(
+    writeOutputAtomically(missingParent, "content"),
+    { code: "WRITE_FAILED" },
+  );
+  assert.deepEqual(await readdir(directory), []);
+});
