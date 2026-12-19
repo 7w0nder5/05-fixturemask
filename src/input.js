@@ -116,3 +116,13 @@ export async function readSource(filePath, label, limit) {
     );
   }
 }
+
+export async function readFixtureSources(inputPath, policyPath) {
+  const [inputResult, policyResult] = await Promise.allSettled([
+    readSource(inputPath, "input", INPUT_LIMIT),
+    readSource(policyPath, "policy", POLICY_LIMIT),
+  ]);
+  if (inputResult.status === "rejected") throw inputResult.reason;
+  if (policyResult.status === "rejected") throw policyResult.reason;
+  return [inputResult.value, policyResult.value];
+}

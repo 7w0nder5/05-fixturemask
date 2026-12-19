@@ -63,7 +63,7 @@ Value comparison does not use JavaScript floating-point conversion. Numerically 
 
 `apply` parses node ranges and replaces them from the end of the file toward the beginning. It does not parse and reserialize the complete fixture. Untargeted whitespace, line endings, member order, a leading UTF-8 BOM, and number spellings therefore remain unchanged.
 
-Both the fixture and policy must be strict UTF-8 JSON. Duplicate object member names are rejected. The input limit is 10 MiB, the policy limit is 1 MiB, and the nesting limit is 256 containers. Each input is read through one file handle and checked before and after the bounded read; a concurrent replacement or content change fails the operation.
+Both the fixture and policy must be strict UTF-8 JSON. Duplicate object member names are rejected. The input limit is 10 MiB, the policy limit is 1 MiB, and the nesting limit is 256 containers. Each input is read through one file handle and checked before and after the bounded read; a concurrent replacement or content change fails the operation. Both reads finish before validation, and the input-file diagnostic has fixed priority if both reads fail.
 
 Output creation is no-overwrite and atomic on supported local file systems: FixtureMask writes and synchronizes a private same-directory temporary file, then publishes it with a hard link. If the destination exists or hard links are unavailable, the command fails without a fallback that could replace data.
 

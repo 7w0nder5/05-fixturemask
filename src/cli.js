@@ -5,7 +5,11 @@ import { resolve } from "node:path";
 
 import { applyFixture, checkFixture, pointerInventory } from "./core.js";
 import { FixtureMaskError } from "./errors.js";
-import { INPUT_LIMIT, POLICY_LIMIT, readSource } from "./input.js";
+import {
+  INPUT_LIMIT,
+  readFixtureSources,
+  readSource,
+} from "./input.js";
 import { writeOutputAtomically } from "./output.js";
 
 const HELP = `FixtureMask masks JSON fixtures only at explicit RFC 6901 pointers.
@@ -88,10 +92,10 @@ async function apply(args) {
     throw new FixtureMaskError("OUTPUT_EQUALS_INPUT", "output must be different from input");
   }
 
-  const [inputSource, policySource] = await Promise.all([
-    readSource(positionals[0], "input", INPUT_LIMIT),
-    readSource(options["--policy"], "policy", POLICY_LIMIT),
-  ]);
+  const [inputSource, policySource] = await readFixtureSources(
+    positionals[0],
+    options["--policy"],
+  );
   const result = applyFixture(inputSource, policySource);
   const outputPath = await writeOutputAtomically(options["--output"], result.output);
   process.stdout.write(
@@ -105,10 +109,10 @@ async function check(args) {
     usageError("check requires one input file and --policy");
   }
 
-  const [inputSource, policySource] = await Promise.all([
-    readSource(positionals[0], "input", INPUT_LIMIT),
-    readSource(options["--policy"], "policy", POLICY_LIMIT),
-  ]);
+  const [inputSource, policySource] = await readFixtureSources(
+    positionals[0],
+    options["--policy"],
+  );
   const result = checkFixture(inputSource, policySource);
 
   if (result.ok) {
