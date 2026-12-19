@@ -1,19 +1,12 @@
-# FixtureMask
+# FixtureMask · 把 API 响应做成能共享的测试样本
 
-FixtureMask 按明确的 [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) 策略处理普通 JSON 测试夹具。它只替换策略声明的值，保留所有未命中源码字节，也不会猜测哪些字段敏感。
+复现订单问题时，你想保留原始 JSON 的缩进、数字写法和订单金额，又得去掉客户邮箱。FixtureMask 只改 [策略文件](examples/policy.json) 指定的位置。示例把 `/customer/email` 换成 `masked@example.test`，保留订单金额 `42.5`。请自行检查未列入策略的敏感信息。
 
-这是一个零运行时依赖的 Node.js 命令行工具。它不向网络发送数据，也不覆盖输入文件或已存在的输出文件。
+[English](README.md)
 
-## 快速开始
+## 试用订单样本
 
-FixtureMask 需要 Node.js 20 或更高版本。
-
-```sh
-git clone https://github.com/7w0nder5/05-fixturemask.git
-cd 05-fixturemask
-npm ci --ignore-scripts
-npm test
-```
+在 Node.js 20 或更高版本中，按顺序运行以下命令。工具离线工作，拒绝覆盖已有文件。
 
 只列出所有指针及 JSON 类型，不输出值：
 
@@ -24,16 +17,13 @@ node ./src/cli.js pointers ./examples/customer.raw.json
 生成新的脱敏夹具：
 
 ```sh
-node ./src/cli.js apply ./examples/customer.raw.json \
-  --policy ./examples/policy.json \
-  --output ./customer.masked.json
+node ./src/cli.js apply ./examples/customer.raw.json --policy ./examples/policy.json --output ./customer.masked.json
 ```
 
 核验夹具是否包含策略中的全部替换值：
 
 ```sh
-node ./src/cli.js check ./customer.masked.json \
-  --policy ./examples/policy.json
+node ./src/cli.js check ./customer.masked.json --policy ./examples/policy.json
 ```
 
 从仓库安装后，也可通过 `fixturemask` 可执行命令使用相同参数。
@@ -73,7 +63,7 @@ node ./src/cli.js check ./customer.masked.json \
 
 `apply` 解析节点源码区间，并从文件末尾向前执行替换；它不会重新序列化整个夹具。因此，未命中的空白、换行、成员顺序、文件开头 UTF-8 BOM 和数字写法均保持不变。
 
-夹具和策略必须是严格 UTF-8 JSON。重复对象成员名会被拒绝。输入上限为 10 MiB，策略上限为 1 MiB，嵌套上限为 256 层容器。
+夹具和策略必须是严格 UTF-8 JSON。重复对象成员名会被拒绝。输入上限为 10 MiB，策略上限为 1 MiB，嵌套上限为 256 层容器。每份输入都通过同一文件句柄完成有界读取，并在读取前后复核文件身份与状态；并发替换或内容变化会使操作失败。
 
 在支持的本地文件系统上，输出创建既不覆盖也具备原子性：FixtureMask 先在同一目录写入并同步私有临时文件，再通过硬链接发布。目标已存在或文件系统不支持硬链接时，命令直接失败，不采用可能覆盖数据的降级方案。
 

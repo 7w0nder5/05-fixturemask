@@ -23,6 +23,7 @@ const required = [
   "src/cli.js",
   "src/core.js",
   "src/errors.js",
+  "src/input.js",
   "src/json-source.js",
   "src/output.js",
   "scripts/package-smoke.js",

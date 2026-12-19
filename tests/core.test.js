@@ -45,6 +45,20 @@ test("pointer inventory includes array and scalar roots", () => {
   ]);
 });
 
+test("pointer inventory handles broad fixtures without losing nested paths", () => {
+  const fixture = {};
+  for (let index = 0; index < 2_000; index += 1) {
+    fixture[`field_${String(index).padStart(4, "0")}`] = { value: index };
+  }
+
+  const inventory = pointerInventory(JSON.stringify(fixture));
+  assert.equal(inventory.pointers.length, 4_001);
+  assert.deepEqual(inventory.pointers.at(-1), {
+    pointer: "/field_1999/value",
+    type: "number",
+  });
+});
+
 test("RFC 6901 decoding is exact", () => {
   assert.deepEqual(parsePointer(""), []);
   assert.deepEqual(parsePointer("/a~1b/~0key/0"), ["a/b", "~key", "0"]);

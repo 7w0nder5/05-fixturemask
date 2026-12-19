@@ -1,21 +1,12 @@
-# FixtureMask
+# FixtureMask · Redact selected fields in a JSON fixture
 
-FixtureMask applies an explicit [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) policy to ordinary JSON fixtures. It replaces only declared values, preserves every untargeted source byte, and never guesses which fields are sensitive.
+You need a sample order for a regression test, but the customer email must stay private. The [example policy](examples/policy.json) replaces `/customer/email` with `masked@example.test` and leaves the order total `42.5` intact. Only the listed [JSON Pointers](https://www.rfc-editor.org/rfc/rfc6901) are changed. Review the rest of the data before sharing.
 
-The project is a zero-runtime-dependency Node.js command-line tool. It does not send data over the network and does not overwrite input or existing output files.
+[简体中文](README.zh-CN.md)
 
-Chinese documentation: [README.zh-CN.md](README.zh-CN.md)
+## Try the sample order
 
-## Quick start
-
-FixtureMask requires Node.js 20 or newer.
-
-```sh
-git clone https://github.com/7w0nder5/05-fixturemask.git
-cd 05-fixturemask
-npm ci --ignore-scripts
-npm test
-```
+Run these commands locally with Node.js 20 or newer. Existing output files are never overwritten.
 
 List every pointer and JSON type without printing values:
 
@@ -26,16 +17,13 @@ node ./src/cli.js pointers ./examples/customer.raw.json
 Create a new masked fixture:
 
 ```sh
-node ./src/cli.js apply ./examples/customer.raw.json \
-  --policy ./examples/policy.json \
-  --output ./customer.masked.json
+node ./src/cli.js apply ./examples/customer.raw.json --policy ./examples/policy.json --output ./customer.masked.json
 ```
 
 Verify that a fixture contains every configured replacement:
 
 ```sh
-node ./src/cli.js check ./customer.masked.json \
-  --policy ./examples/policy.json
+node ./src/cli.js check ./customer.masked.json --policy ./examples/policy.json
 ```
 
 When installed from the repository, the same commands are available through the `fixturemask` executable.
@@ -75,7 +63,7 @@ Value comparison does not use JavaScript floating-point conversion. Numerically 
 
 `apply` parses node ranges and replaces them from the end of the file toward the beginning. It does not parse and reserialize the complete fixture. Untargeted whitespace, line endings, member order, a leading UTF-8 BOM, and number spellings therefore remain unchanged.
 
-Both the fixture and policy must be strict UTF-8 JSON. Duplicate object member names are rejected. The input limit is 10 MiB, the policy limit is 1 MiB, and the nesting limit is 256 containers.
+Both the fixture and policy must be strict UTF-8 JSON. Duplicate object member names are rejected. The input limit is 10 MiB, the policy limit is 1 MiB, and the nesting limit is 256 containers. Each input is read through one file handle and checked before and after the bounded read; a concurrent replacement or content change fails the operation.
 
 Output creation is no-overwrite and atomic on supported local file systems: FixtureMask writes and synchronizes a private same-directory temporary file, then publishes it with a hard link. If the destination exists or hard links are unavailable, the command fails without a fallback that could replace data.
 

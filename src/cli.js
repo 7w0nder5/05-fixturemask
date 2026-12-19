@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { TextDecoder } from "node:util";
 
 import { applyFixture, checkFixture, pointerInventory } from "./core.js";
 import { FixtureMaskError } from "./errors.js";
+import { INPUT_LIMIT, POLICY_LIMIT, readSource } from "./input.js";
 import { writeOutputAtomically } from "./output.js";
-
-const INPUT_LIMIT = 10 * 1024 * 1024;
-const POLICY_LIMIT = 1024 * 1024;
 
 const HELP = `FixtureMask masks JSON fixtures only at explicit RFC 6901 pointers.
 
@@ -56,52 +53,6 @@ function parseOptions(args, allowedOptions) {
   }
 
   return { positionals, options };
-}
-
-async function readSource(filePath, label, limit) {
-  const absolutePath = resolve(filePath);
-  let fileInfo;
-  try {
-    fileInfo = await stat(absolutePath);
-  } catch {
-    throw new FixtureMaskError(
-      "READ_FAILED",
-      `could not read ${label} file ${JSON.stringify(absolutePath)}`,
-    );
-  }
-
-  if (fileInfo.size > limit) {
-    throw new FixtureMaskError(
-      "FILE_TOO_LARGE",
-      `${label} file exceeds the ${limit}-byte limit`,
-    );
-  }
-
-  let bytes;
-  try {
-    bytes = await readFile(absolutePath);
-  } catch {
-    throw new FixtureMaskError(
-      "READ_FAILED",
-      `could not read ${label} file ${JSON.stringify(absolutePath)}`,
-    );
-  }
-
-  if (bytes.length > limit) {
-    throw new FixtureMaskError(
-      "FILE_TOO_LARGE",
-      `${label} file exceeds the ${limit}-byte limit`,
-    );
-  }
-
-  try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch {
-    throw new FixtureMaskError(
-      "INVALID_UTF8",
-      `${label} file is not valid UTF-8`,
-    );
-  }
 }
 
 async function version() {

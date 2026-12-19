@@ -65,7 +65,7 @@ try {
   assert.equal(artifact.name, "fixturemask");
   assert.equal(artifact.version, "0.1.0");
   assert.equal(artifact.filename, "fixturemask-0.1.0.tgz");
-  assert.equal(artifact.entryCount, 9);
+  assert.equal(artifact.entryCount, 10);
   assert.deepEqual(
     artifact.files.map(({ path }) => path).sort(),
     [
@@ -76,6 +76,7 @@ try {
       "src/cli.js",
       "src/core.js",
       "src/errors.js",
+      "src/input.js",
       "src/json-source.js",
       "src/output.js",
     ],

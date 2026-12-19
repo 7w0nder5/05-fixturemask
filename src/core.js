@@ -2,6 +2,8 @@ import { FixtureMaskError } from "./errors.js";
 import { canonicalNode, parseJsonSource, serializeNode } from "./json-source.js";
 
 const JSON_TYPES = new Set(["array", "boolean", "null", "number", "object", "string"]);
+const POLICY_KEYS = new Set(["schemaVersion", "rules"]);
+const RULE_KEYS = new Set(["pointer", "expectedType", "replacement"]);
 
 function decodePointerToken(token, pointer) {
   let decoded = "";
@@ -43,10 +45,6 @@ export function parsePointer(pointer) {
 
 function encodePointerToken(token) {
   return token.replaceAll("~", "~0").replaceAll("/", "~1");
-}
-
-function formatPointer(tokens) {
-  return tokens.length === 0 ? "" : `/${tokens.map(encodePointerToken).join("/")}`;
 }
 
 function exactKeys(node, allowed, label) {
@@ -97,7 +95,7 @@ function compareTokenLists(left, right) {
 export function parsePolicy(source) {
   const policyDocument = parseJsonSource(source, "policy");
   const root = policyDocument.root;
-  exactKeys(root, new Set(["schemaVersion", "rules"]), "policy");
+  exactKeys(root, POLICY_KEYS, "policy");
 
   const schemaVersion = member(root, "schemaVersion", "policy");
   if (schemaVersion.type !== "number" || schemaVersion.raw !== "1") {
@@ -114,7 +112,7 @@ export function parsePolicy(source) {
 
   const rules = rulesNode.items.map((ruleNode, index) => {
     const label = `rule ${index + 1}`;
-    exactKeys(ruleNode, new Set(["pointer", "expectedType", "replacement"]), label);
+    exactKeys(ruleNode, RULE_KEYS, label);
     const pointer = scalarString(member(ruleNode, "pointer", label), `${label} pointer`);
     const expectedType = scalarString(
       member(ruleNode, "expectedType", label),
@@ -266,16 +264,20 @@ export function pointerInventory(inputSource) {
   const input = parseJsonSource(inputSource, "input");
   const pointers = [];
 
-  function visit(node, tokens) {
-    pointers.push({ pointer: formatPointer(tokens), type: node.type });
+  function visit(node, pointer) {
+    pointers.push({ pointer, type: node.type });
     if (node.type === "object") {
-      node.members.forEach((entry) => visit(entry.value, [...tokens, entry.key]));
+      for (const entry of node.members) {
+        visit(entry.value, `${pointer}/${encodePointerToken(entry.key)}`);
+      }
     } else if (node.type === "array") {
-      node.items.forEach((entry, index) => visit(entry, [...tokens, String(index)]));
+      for (let index = 0; index < node.items.length; index += 1) {
+        visit(node.items[index], `${pointer}/${index}`);
+      }
     }
   }
 
-  visit(input.root, []);
+  visit(input.root, "");
   pointers.sort((left, right) => {
     if (left.pointer < right.pointer) return -1;
     if (left.pointer > right.pointer) return 1;
