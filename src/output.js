@@ -1,11 +1,26 @@
 import { randomUUID } from "node:crypto";
-import { link, open, unlink } from "node:fs/promises";
+import { promises as fs } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 import { FixtureMaskError } from "./errors.js";
 
 export async function writeOutputAtomically(outputPath, text) {
   const absolutePath = resolve(outputPath);
+  try {
+    await fs.lstat(absolutePath);
+    throw new FixtureMaskError(
+      "OUTPUT_EXISTS",
+      `output file ${JSON.stringify(absolutePath)} already exists`,
+    );
+  } catch (error) {
+    if (error instanceof FixtureMaskError) throw error;
+    if (error?.code !== "ENOENT") {
+      throw new FixtureMaskError(
+        "WRITE_FAILED",
+        `could not create output file ${JSON.stringify(absolutePath)}`,
+      );
+    }
+  }
   const temporaryPath = join(
     dirname(absolutePath),
     `.${basename(absolutePath)}.fixturemask-${process.pid}-${randomUUID()}.tmp`,
@@ -13,12 +28,12 @@ export async function writeOutputAtomically(outputPath, text) {
   let handle;
 
   try {
-    handle = await open(temporaryPath, "wx", 0o600);
+    handle = await fs.open(temporaryPath, "wx", 0o600);
     await handle.writeFile(text, "utf8");
     await handle.sync();
     await handle.close();
     handle = undefined;
-    await link(temporaryPath, absolutePath);
+    await fs.link(temporaryPath, absolutePath);
   } catch (error) {
     if (error?.code === "EEXIST") {
       throw new FixtureMaskError(
@@ -42,7 +57,7 @@ export async function writeOutputAtomically(outputPath, text) {
       }
     }
     try {
-      await unlink(temporaryPath);
+      await fs.unlink(temporaryPath);
     } catch {
       // No temporary file remains after a successful cleanup.
     }

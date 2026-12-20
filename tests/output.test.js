@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { promises as fs } from "node:fs";
 import {
   chmod,
   mkdtemp,
@@ -45,6 +46,13 @@ test("an existing output is never overwritten and temporary files are cleaned", 
   const directory = await fixtureDirectory(t);
   const output = join(directory, "masked.json");
   await writeFile(output, "EXISTING_CONTENT", "utf8");
+  const open = fs.open;
+  t.mock.method(fs, "open", async (...args) => {
+    if (String(args[0]).includes(".fixturemask-")) {
+      assert.fail("an existing output must be rejected before creating a temporary file");
+    }
+    return open(...args);
+  });
 
   await assert.rejects(
     writeOutputAtomically(output, "NEW_CONTENT"),
