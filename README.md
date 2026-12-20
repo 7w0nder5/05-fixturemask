@@ -67,6 +67,8 @@ Both the fixture and policy must be strict UTF-8 JSON. Duplicate object member n
 
 Output creation is no-overwrite and atomic on supported local file systems: FixtureMask writes and synchronizes a private same-directory temporary file, then publishes it with a hard link. If the destination exists or hard links are unavailable, the command fails without a fallback that could replace data.
 
+If publication succeeds but the temporary hard-link name cannot be removed, `apply` reports `CLEANUP_FAILED` and identifies that exact temporary path. The official output is complete, but both names refer to the masked content until the temporary name is removed.
+
 ## Security boundary
 
 FixtureMask processes only rules you provide. It does not prove that undeclared fixture values are safe. Review the pointer inventory and policy before sharing generated files.

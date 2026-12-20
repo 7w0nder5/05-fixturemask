@@ -18,6 +18,6 @@ Include the FixtureMask version, Node.js version, operating system, exact comman
 - Inputs are required to be strict UTF-8 JSON. Duplicate object members are rejected.
 - `apply` validates all rules before creating output and never overwrites an existing destination.
 - Atomic publication requires same-directory hard-link support. The operation fails when that guarantee is unavailable.
-- A process or machine failure can leave a hidden temporary file in the output directory. It may be incomplete unless the official output path was published. Treat temporary files as sensitive and remove them only after verifying their exact path.
+- A process or machine failure can leave a hidden temporary file in the output directory. It may be incomplete unless the official output path was published. A normal cleanup failure is reported as `CLEANUP_FAILED` with the exact temporary path. Treat temporary files as sensitive and remove them only after verifying their exact path.
 
 Do not rely on FixtureMask as the sole review step before publishing fixtures. The tool enforces the declared policy; it does not discover omitted sensitive data.

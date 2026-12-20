@@ -26,6 +26,7 @@ export async function writeOutputAtomically(outputPath, text) {
     `.${basename(absolutePath)}.fixturemask-${process.pid}-${randomUUID()}.tmp`,
   );
   let handle;
+  let published = false;
 
   try {
     handle = await fs.open(temporaryPath, "wx", 0o600);
@@ -34,6 +35,7 @@ export async function writeOutputAtomically(outputPath, text) {
     await handle.close();
     handle = undefined;
     await fs.link(temporaryPath, absolutePath);
+    published = true;
   } catch (error) {
     if (error?.code === "EEXIST") {
       throw new FixtureMaskError(
@@ -59,7 +61,12 @@ export async function writeOutputAtomically(outputPath, text) {
     try {
       await fs.unlink(temporaryPath);
     } catch {
-      // No temporary file remains after a successful cleanup.
+      if (published) {
+        throw new FixtureMaskError(
+          "CLEANUP_FAILED",
+          `output was created but temporary file ${JSON.stringify(temporaryPath)} could not be removed`,
+        );
+      }
     }
   }
 

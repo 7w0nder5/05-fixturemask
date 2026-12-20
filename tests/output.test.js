@@ -80,6 +80,32 @@ test("concurrent publication creates exactly one complete output", async (t) => 
   assert.deepEqual(await temporaryNames(directory), []);
 });
 
+test("a cleanup failure reports the exact sensitive temporary file", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const output = join(directory, "masked.json");
+  const unlink = fs.unlink;
+  t.mock.method(fs, "unlink", async (file) => {
+    if (String(file).includes(".fixturemask-")) {
+      const error = new Error("blocked cleanup");
+      error.code = "EACCES";
+      throw error;
+    }
+    return unlink(file);
+  });
+
+  let cleanupError;
+  await assert.rejects(
+    writeOutputAtomically(output, "MASKED_CONTENT"),
+    (error) => {
+      cleanupError = error;
+      return error.code === "CLEANUP_FAILED";
+    },
+  );
+  assert.equal(await readFile(output, "utf8"), "MASKED_CONTENT");
+  const [temporary] = await temporaryNames(directory);
+  assert.equal(cleanupError.message.includes(JSON.stringify(join(directory, temporary))), true);
+});
+
 test("write failures use a stable error and do not create a formal output", async (t) => {
   const directory = await fixtureDirectory(t);
   const missingParent = join(directory, "missing", "masked.json");
