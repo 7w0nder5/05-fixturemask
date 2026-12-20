@@ -26,10 +26,12 @@ export async function writeOutputAtomically(outputPath, text) {
     `.${basename(absolutePath)}.fixturemask-${process.pid}-${randomUUID()}.tmp`,
   );
   let handle;
+  let created = false;
   let published = false;
 
   try {
     handle = await fs.open(temporaryPath, "wx", 0o600);
+    created = true;
     await handle.writeFile(text, "utf8");
     await handle.sync();
     await handle.close();
@@ -37,7 +39,7 @@ export async function writeOutputAtomically(outputPath, text) {
     await fs.link(temporaryPath, absolutePath);
     published = true;
   } catch (error) {
-    if (error?.code === "EEXIST") {
+    if (created && error?.code === "EEXIST") {
       throw new FixtureMaskError(
         "OUTPUT_EXISTS",
         `output file ${JSON.stringify(absolutePath)} already exists`,
@@ -59,7 +61,7 @@ export async function writeOutputAtomically(outputPath, text) {
       }
     }
     try {
-      await fs.unlink(temporaryPath);
+      if (created) await fs.unlink(temporaryPath);
     } catch {
       if (published) {
         throw new FixtureMaskError(

@@ -62,6 +62,21 @@ test("an existing output is never overwritten and temporary files are cleaned", 
   assert.deepEqual(await temporaryNames(directory), []);
 });
 
+test("a failed exclusive open never removes another writer's temporary file", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const output = join(directory, "masked.json");
+  const open = fs.open;
+  let other;
+  t.mock.method(fs, "open", async (file, ...args) => {
+    other = file;
+    await writeFile(file, "another writer", { flag: "wx" });
+    return open(file, ...args);
+  });
+  await assert.rejects(writeOutputAtomically(output, "masked"), { code: "WRITE_FAILED" });
+  assert.equal(await readFile(other, "utf8"), "another writer");
+  await assert.rejects(stat(output), { code: "ENOENT" });
+});
+
 test("concurrent publication creates exactly one complete output", async (t) => {
   const directory = await fixtureDirectory(t);
   const output = join(directory, "masked.json");
