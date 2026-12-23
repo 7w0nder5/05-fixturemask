@@ -28,6 +28,12 @@ node ./src/cli.js check ./customer.masked.json --policy ./examples/policy.json
 
 When installed from the repository, the same commands are available through the `fixturemask` executable.
 
+## A slash inside a field name
+
+Inspect the three replacements. The literal key `display/name` needs `display~1name` in its pointer. The amount remains `42.5`. A successful check covers only the listed fields.
+
+[Input](examples/customer.raw.json) · [Three rules](examples/policy.json) · [Expected output](examples/customer.masked.json) · [Span tracking](src/json-source.js)
+
 ## Policy format
 
 ```json
@@ -86,3 +92,8 @@ npm pack --dry-run
 ```
 
 The repository is licensed under the [MIT License](LICENSE). Release history is recorded in [CHANGELOG.md](CHANGELOG.md).
+
+
+---
+
+[Project index](https://github.com/7w0nder5)　·　[CI runs](https://github.com/7w0nder5/05-fixturemask/actions)

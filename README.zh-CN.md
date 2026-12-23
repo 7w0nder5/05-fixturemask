@@ -28,6 +28,12 @@ node ./src/cli.js check ./customer.masked.json --policy ./examples/policy.json
 
 从仓库安装后，也可通过 `fixturemask` 可执行命令使用相同参数。
 
+## 字段名里也有斜杠
+
+对照输入和输出。键名 `display/name` 在指针中写成 `display~1name`。三处替换生效后，订单金额仍为 `42.5`。
+
+[输入](examples/customer.raw.json) · [三条规则](examples/policy.json) · [预期输出](examples/customer.masked.json) · [源码定位](src/json-source.js)
+
 ## 策略格式
 
 ```json
@@ -86,3 +92,8 @@ npm pack --dry-run
 ```
 
 本项目使用 [MIT License](LICENSE)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+
+---
+
+[全部项目](https://github.com/7w0nder5)　·　[持续集成](https://github.com/7w0nder5/05-fixturemask/actions)
