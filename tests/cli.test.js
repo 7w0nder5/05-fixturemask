@@ -96,6 +96,50 @@ test("pointers emits deterministic JSON with types and no values", async (t) => 
   });
 });
 
+test("checked-in example runs from pointer inventory through apply and check", async (t) => {
+  const directory = await fixtureDirectory(t);
+  const examples = fileURLToPath(new URL("../examples/", import.meta.url));
+  const input = join(examples, "customer.raw.json");
+  const policyPath = join(examples, "policy.json");
+  const expected = join(examples, "customer.masked.json");
+  const output = join(directory, "customer.masked.json");
+  const inputBefore = await readFile(input);
+
+  const pointers = run(["pointers", input]);
+  assertExit(pointers, 0);
+  assert.equal(pointers.stderr, "");
+  assert.deepEqual(JSON.parse(pointers.stdout), {
+    schemaVersion: 1,
+    pointers: [
+      { pointer: "", type: "object" },
+      { pointer: "/customer", type: "object" },
+      { pointer: "/customer/email", type: "string" },
+      { pointer: "/customer/id", type: "string" },
+      { pointer: "/customer/profile", type: "object" },
+      { pointer: "/customer/profile/display~1name", type: "string" },
+      { pointer: "/orders", type: "array" },
+      { pointer: "/orders/0", type: "object" },
+      { pointer: "/orders/0/reference", type: "string" },
+      { pointer: "/orders/0/total", type: "number" },
+    ],
+  });
+
+  const applied = run(["apply", input, "--policy", policyPath, "--output", output]);
+  assertExit(applied, 0);
+  assert.equal(applied.stderr, "");
+  assert.equal(
+    applied.stdout,
+    `fixturemask: wrote ${JSON.stringify(output)} using 3 rule(s)\n`,
+  );
+  assert.deepEqual(await readFile(output), await readFile(expected));
+  assert.deepEqual(await readFile(input), inputBefore);
+
+  const checked = run(["check", output, "--policy", policyPath]);
+  assertExit(checked, 0);
+  assert.equal(checked.stdout, "fixturemask: check passed for 3 rule(s)\n");
+  assert.equal(checked.stderr, "");
+});
+
 test("apply and check preserve source text, support Unicode paths, and never overwrite", async (t) => {
   const directory = await fixtureDirectory(t);
   const nested = join(directory, "带空格的目录");
