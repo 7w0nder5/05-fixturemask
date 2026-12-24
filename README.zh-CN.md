@@ -28,6 +28,8 @@ node ./src/cli.js check ./customer.masked.json --policy ./examples/policy.json
 
 从仓库安装后，也可通过 `fixturemask` 可执行命令使用相同参数。
 
+运行 `npm run demo` 可完成一次临时目录内的端到端核验：先确认原始 fixture 的三条规则全部失败，再应用策略、检查脱敏结果，并与仓库中的预期文件逐字节比较。脚本只输出退出码、数量和比较结果，不输出 fixture 值。
+
 ## 字段名里也有斜杠
 
 对照输入和输出。键名 `display/name` 在指针中写成 `display~1name`。三处替换生效后，订单金额仍为 `42.5`。

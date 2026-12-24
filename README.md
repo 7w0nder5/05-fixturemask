@@ -28,6 +28,8 @@ node ./src/cli.js check ./customer.masked.json --policy ./examples/policy.json
 
 When installed from the repository, the same commands are available through the `fixturemask` executable.
 
+Run `npm run demo` for a disposable end-to-end proof. It first confirms that the raw fixture fails all three policy rules, applies the policy to a temporary output, checks that output, and compares it byte-for-byte with the checked-in expected fixture. It prints only exit codes, counts, and the comparison result; fixture values are not included.
+
 ## A slash inside a field name
 
 Inspect the three replacements. The literal key `display/name` needs `display~1name` in its pointer. The amount remains `42.5`. A successful check covers only the listed fields.
